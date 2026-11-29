@@ -95,7 +95,8 @@ function zw_webapp_dashboard_widget_display(): void {
 			// Check if the count is 1 to decide between 'push' and 'pushes'.
 			$push_text = 1 === $count ? 'push' : 'pushes';
 			printf(
-				'<li style="background-color: #f7f7f7; padding: 8px; border-radius: 5px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);"><span>%1$s: %2$s %3$s</span></li>',
+				'<li style="background-color: #f7f7f7; padding: 8px; border-radius: 5px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);">'
+					. '<span>%1$s: %2$s %3$s</span></li>',
 				esc_html( $formatted_date ),
 				esc_html( $count ),
 				esc_html( $push_text )
