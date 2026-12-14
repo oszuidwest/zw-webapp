@@ -3,7 +3,7 @@
  * Plugin Name: ZuidWest Webapp
  * Description: Integrates Progressier PWA.
  * Version:     2.3.0
- * Requires at least: 7.1
+ * Requires at least: 7.2
  * Requires PHP: 8.4
  * Author:      Streekomroep ZuidWest
  * Author URI:  https://www.zuidwesttv.nl
