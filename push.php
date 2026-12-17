@@ -25,11 +25,14 @@ function zw_webapp_register_push_meta(): void {
 		'post',
 		'push_post',
 		array(
-			'type'          => 'boolean',
-			'single'        => true,
-			'default'       => false,
-			'show_in_rest'  => true,
-			'auth_callback' => static fn (): bool => current_user_can( 'edit_others_posts' ),
+			'type'              => 'boolean',
+			'single'            => true,
+			'default'           => false,
+			'show_in_rest'      => true,
+			// Existing posts store '1'/'0'. REST compares an unchanged value with the stored string,
+			// so storing false as '' would make an author's save of an untouched switch fail.
+			'sanitize_callback' => static fn ( $value ): string => $value ? '1' : '0',
+			'auth_callback'     => static fn (): bool => current_user_can( 'edit_others_posts' ),
 		)
 	);
 }
