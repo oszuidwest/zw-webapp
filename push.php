@@ -11,7 +11,7 @@ add_action( 'init', 'zw_webapp_register_push_meta' );
 add_action( 'wp_entity_fields_api_init', 'zw_webapp_register_push_field' );
 add_filter( 'get_entity_view_config_posttype_post', 'zw_webapp_add_push_to_summary' );
 // Runs after the post, its terms and its meta are stored, also for REST (block editor) saves.
-add_action( 'wp_after_insert_post', 'zw_webapp_schedule_push_notification', 10, 3 );
+add_action( 'wp_after_insert_post', 'zw_webapp_schedule_push_notification', 10, 2 );
 add_action( 'send_push_notification', 'zw_webapp_call_api' );
 
 /**
@@ -99,15 +99,13 @@ function zw_webapp_wants_push( int $post_id ): bool {
  *
  * @param int     $post_id Post ID.
  * @param WP_Post $post    Post object.
- * @param bool    $update  Whether this is an update (unused, kept for hook signature).
  * @return void
  */
-function zw_webapp_schedule_push_notification( int $post_id, WP_Post $post, bool $update ): void {
+function zw_webapp_schedule_push_notification( int $post_id, WP_Post $post ): void {
 	if ( 'post' !== $post->post_type ) {
 		return;
 	}
 
-	unset( $update );
 	if ( defined( 'WP_CLI' ) && WP_CLI && ! wp_doing_cron() ) {
 		zw_webapp_set_debug_message( $post_id, 'Not pushed - Refusing to push on cli-triggered actions' );
 		return;
