@@ -25,12 +25,11 @@ function zw_webapp_register_push_meta(): void {
 		'post',
 		'push_post',
 		array(
-			'type'              => 'boolean',
-			'single'            => true,
-			'default'           => false,
-			'show_in_rest'      => true,
-			'sanitize_callback' => static fn ( $value ): string => $value ? '1' : '0',
-			'auth_callback'     => static fn (): bool => current_user_can( 'edit_others_posts' ),
+			'type'          => 'boolean',
+			'single'        => true,
+			'default'       => false,
+			'show_in_rest'  => true,
+			'auth_callback' => static fn (): bool => current_user_can( 'edit_others_posts' ),
 		)
 	);
 }
@@ -77,10 +76,7 @@ function zw_webapp_register_push_field(): void {
  * @return WP_View_Config_Data The configuration with the field.
  */
 function zw_webapp_add_push_to_summary( WP_View_Config_Data $data ): WP_View_Config_Data {
-	if ( ! current_user_can( 'edit_others_posts' ) ) {
-		return $data;
-	}
-
+	// The editor drops the row for users without the field, see zw_webapp_register_push_field().
 	return $data->merge( array( 'form' => array( 'fields' => array( 'meta.push_post' ) ) ), 1 );
 }
 
