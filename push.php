@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 add_action( 'init', 'zw_webapp_register_push_meta' );
 add_action( 'wp_entity_fields_api_init', 'zw_webapp_register_push_field' );
 add_filter( 'get_entity_view_config_posttype_post', 'zw_webapp_add_push_to_summary' );
-add_filter( 'rest_pre_insert_post', 'zw_webapp_ignore_unchanged_push', 10, 2 );
+add_action( 'rest_insert_post', 'zw_webapp_ignore_unchanged_push', 10, 2 );
 // Runs after the post, its terms and its meta are stored, also for REST (block editor) saves.
 add_action( 'wp_after_insert_post', 'zw_webapp_schedule_push_notification', 10, 2 );
 add_action( 'send_push_notification', 'zw_webapp_call_api' );
@@ -87,19 +87,18 @@ function zw_webapp_add_push_to_summary( WP_View_Config_Data $data ): WP_View_Con
  * refuses a value the user may not edit unless it equals the one stored row,
  * so a post without a row would fail to save.
  *
- * @param stdClass        $post    The post prepared for the database.
- * @param WP_REST_Request $request The request; its meta is changed in place.
- * @return stdClass The post, unchanged.
+ * @param WP_Post         $post    The saved post.
+ * @param WP_REST_Request $request The request whose meta core saves next.
+ * @return void
  */
-function zw_webapp_ignore_unchanged_push( $post, WP_REST_Request $request ) {
-	$meta   = $request->get_param( 'meta' );
-	$stored = (bool) get_post_meta( (int) ( $post->ID ?? 0 ), 'push_post', true );
-	if ( isset( $meta['push_post'] ) && $stored === (bool) $meta['push_post'] && ! current_user_can( 'edit_others_posts' ) ) {
+function zw_webapp_ignore_unchanged_push( WP_Post $post, WP_REST_Request $request ): void {
+	$meta  = $request->get_param( 'meta' );
+	$value = $meta['push_post'] ?? null;
+	if ( rest_is_boolean( $value ) && ! current_user_can( 'edit_others_posts' )
+		&& wp_validate_boolean( $value ) === (bool) get_post_meta( $post->ID, 'push_post', true ) ) {
 		unset( $meta['push_post'] );
 		$request->set_param( 'meta', $meta );
 	}
-
-	return $post;
 }
 
 /**
