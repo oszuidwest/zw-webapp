@@ -15,11 +15,15 @@ The ZuidWest Webapp plugin seamlessly integrates the [Progressier PWA](https://p
 2. Upload the plugin files to the `/wp-content/plugins/` directory.
 3. Activate the plugin through the 'Plugins' screen in WordPress.
 4. Access the 'ZuidWest Webapp' screen under Options to configure the plugin.
-5. Integrate the filters into your theme.
+5. Optionally, integrate the filters into your theme.
+
+## Choosing What Gets Pushed
+
+Posts get a Pushbericht switch (Ja/Nee) in the Summary panel of the block editor, shown only to users who can edit other people's posts. It is stored in the `push_post` post meta (`'1'` or `'0'`). When it is on, publishing or updating the post queues a push.
 
 ## Integrating in Your Theme
 
-This plugin offers two filters: `zw_webapp_send_notification` determines whether a push notification is sent, defaulting to false. This means that **by default, push notifications are not triggered**. You can attach custom logic, a metabox, or an ACF field to control this behavior. The filter runs on post saves and is checked again when a queued push is processed, including in cron. Use stored data such as post meta rather than relying on the current request or user. If the filter is not loaded in cron, the push is withheld. The `zw_webapp_title` filter allows customization of the notification title, which defaults to 'Nieuws'. This filter can be overridden to display, for instance, your site's name or the post's category. Our integration details are available in [this commit](https://github.com/oszuidwest/streekomroep-wp/commit/2f47ef4d259b3826b7643653cb47a567833cd73a).
+This plugin offers two filters. `zw_webapp_send_notification` decides whether a push notification is sent; it gets the Pushbericht switch as its default, so you only need it to override that. The filter runs on post saves and is checked again when a queued push is processed, including in cron. Use stored data such as post meta rather than relying on the current request or user. The `zw_webapp_title` filter allows customization of the notification title, which defaults to 'Nieuws'. This filter can be overridden to display, for instance, your site's name or the post's category.
 
 ## Usage
 

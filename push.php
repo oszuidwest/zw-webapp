@@ -7,9 +7,93 @@
 
 defined( 'ABSPATH' ) || exit;
 
+add_action( 'init', 'zw_webapp_register_push_meta' );
+add_action( 'wp_entity_fields_api_init', 'zw_webapp_register_push_field' );
+add_filter( 'get_entity_view_config_posttype_post', 'zw_webapp_add_push_to_summary' );
 // Runs after the post, its terms and its meta are stored, also for REST (block editor) saves.
 add_action( 'wp_after_insert_post', 'zw_webapp_schedule_push_notification', 10, 3 );
 add_action( 'send_push_notification', 'zw_webapp_call_api' );
+
+/**
+ * Registers the push switch of posts: only editors who may edit other
+ * people's posts can set it.
+ *
+ * @return void
+ */
+function zw_webapp_register_push_meta(): void {
+	register_post_meta(
+		'post',
+		'push_post',
+		array(
+			'type'              => 'boolean',
+			'single'            => true,
+			'default'           => false,
+			'show_in_rest'      => true,
+			'sanitize_callback' => static fn ( $value ): string => $value ? '1' : '0',
+			'auth_callback'     => static fn (): bool => current_user_can( 'edit_others_posts' ),
+		)
+	);
+}
+
+/**
+ * Registers the Pushbericht field for the Summary panel, for editors who may set it.
+ *
+ * @return void
+ */
+function zw_webapp_register_push_field(): void {
+	if ( ! current_user_can( 'edit_others_posts' ) ) {
+		return;
+	}
+
+	wp_register_entity_fields(
+		'zw-webapp',
+		'postType',
+		'post',
+		array(
+			array(
+				'id'       => 'meta.push_post',
+				'type'     => 'boolean',
+				'label'    => 'Pushbericht',
+				'Edit'     => 'toggleGroup',
+				'elements' => array(
+					array(
+						'value' => true,
+						'label' => 'Ja',
+					),
+					array(
+						'value' => false,
+						'label' => 'Nee',
+					),
+				),
+			),
+		)
+	);
+}
+
+/**
+ * Adds the Pushbericht field to the Summary panel (1 is the config version).
+ *
+ * @param WP_View_Config_Data $data The view configuration of posts.
+ * @return WP_View_Config_Data The configuration with the field.
+ */
+function zw_webapp_add_push_to_summary( WP_View_Config_Data $data ): WP_View_Config_Data {
+	if ( ! current_user_can( 'edit_others_posts' ) ) {
+		return $data;
+	}
+
+	return $data->merge( array( 'form' => array( 'fields' => array( 'meta.push_post' ) ) ), 1 );
+}
+
+/**
+ * Whether a post should be pushed: its push switch, unless the
+ * zw_webapp_send_notification filter says otherwise.
+ *
+ * @param int $post_id Post ID.
+ * @return bool True to push.
+ */
+function zw_webapp_wants_push( int $post_id ): bool {
+	return (bool) apply_filters( 'zw_webapp_send_notification', (bool) get_post_meta( $post_id, 'push_post', true ), $post_id );
+}
 
 /**
  * Schedules a single push-notification cron event when a post is published.
@@ -30,10 +114,8 @@ function zw_webapp_schedule_push_notification( int $post_id, WP_Post $post, bool
 		return;
 	}
 
-	$send_push = false;
-	$send_push = apply_filters( 'zw_webapp_send_notification', $send_push, $post_id );
-	if ( ! $send_push ) {
-		zw_webapp_set_debug_message( $post_id, 'Not pushed - Filter zw_webapp_send_notification returned false, or was not hooked' );
+	if ( ! zw_webapp_wants_push( $post_id ) ) {
+		zw_webapp_set_debug_message( $post_id, 'Not pushed - Push switched off, or filter zw_webapp_send_notification returned false' );
 		return;
 	}
 
@@ -126,10 +208,10 @@ function zw_webapp_call_api( int $post_id ): void {
 
 	// The post can be unpublished or deleted after scheduling, or its push switched off.
 	$published = 'publish' === get_post_status( $post_id );
-	if ( ! $published || ! apply_filters( 'zw_webapp_send_notification', false, $post_id ) ) {
+	if ( ! $published || ! zw_webapp_wants_push( $post_id ) ) {
 		// Lets a later save queue the push again.
 		delete_post_meta( $post_id, '_zw_webapp_push_queued' );
-		$reason = $published ? 'Filter zw_webapp_send_notification returned false when sending' : 'Post no longer published';
+		$reason = $published ? 'Push switched off, or filter zw_webapp_send_notification returned false when sending' : 'Post no longer published';
 		zw_webapp_set_debug_message( $post_id, 'Not pushed - ' . $reason );
 		return;
 	}
