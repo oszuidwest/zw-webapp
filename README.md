@@ -19,7 +19,7 @@ The ZuidWest Webapp plugin seamlessly integrates the [Progressier PWA](https://p
 
 ## Choosing What Gets Pushed
 
-Posts get a Pushbericht switch (Ja/Nee) in the Summary panel of the block editor, shown only to users who can edit other people's posts. It is stored in the `push_post` post meta. When it is on, publishing or updating the post queues its push; a post is pushed once.
+Posts get a Pushbericht switch (Ja/Nee) in the Summary panel of the block editor, shown only to users who can edit other people's posts. It is stored in the `push_post` post meta. When it is on, publishing or updating the post queues a push. Once the plugin records a successful push, later updates skip it.
 
 ## Integrating in Your Theme
 
