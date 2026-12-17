@@ -10,6 +10,7 @@ defined( 'ABSPATH' ) || exit;
 add_action( 'init', 'zw_webapp_register_push_meta' );
 add_action( 'wp_entity_fields_api_init', 'zw_webapp_register_push_field' );
 add_filter( 'get_entity_view_config_posttype_post', 'zw_webapp_add_push_to_summary' );
+add_filter( 'rest_pre_insert_post', 'zw_webapp_ignore_unchanged_push', 10, 2 );
 // Runs after the post, its terms and its meta are stored, also for REST (block editor) saves.
 add_action( 'wp_after_insert_post', 'zw_webapp_schedule_push_notification', 10, 2 );
 add_action( 'send_push_notification', 'zw_webapp_call_api' );
@@ -25,14 +26,11 @@ function zw_webapp_register_push_meta(): void {
 		'post',
 		'push_post',
 		array(
-			'type'              => 'boolean',
-			'single'            => true,
-			'default'           => false,
-			'show_in_rest'      => true,
-			// Existing posts store '1'/'0'. REST compares an unchanged value with the stored string,
-			// so storing false as '' would make an author's save of an untouched switch fail.
-			'sanitize_callback' => static fn ( $value ): string => $value ? '1' : '0',
-			'auth_callback'     => static fn (): bool => current_user_can( 'edit_others_posts' ),
+			'type'          => 'boolean',
+			'single'        => true,
+			'default'       => false,
+			'show_in_rest'  => true,
+			'auth_callback' => static fn (): bool => current_user_can( 'edit_others_posts' ),
 		)
 	);
 }
@@ -81,6 +79,27 @@ function zw_webapp_register_push_field(): void {
 function zw_webapp_add_push_to_summary( WP_View_Config_Data $data ): WP_View_Config_Data {
 	// The editor drops the row for users without the field, see zw_webapp_register_push_field().
 	return $data->merge( array( 'form' => array( 'fields' => array( 'meta.push_post' ) ) ), 1 );
+}
+
+/**
+ * Drops an unchanged push switch from a save by a user who may not set it.
+ * The block editor sends all of a post's meta when any of it changes, and core
+ * refuses a value the user may not edit unless it equals the one stored row,
+ * so a post without a row would fail to save.
+ *
+ * @param stdClass        $post    The post prepared for the database.
+ * @param WP_REST_Request $request The request; its meta is changed in place.
+ * @return stdClass The post, unchanged.
+ */
+function zw_webapp_ignore_unchanged_push( $post, WP_REST_Request $request ) {
+	$meta   = $request->get_param( 'meta' );
+	$stored = (bool) get_post_meta( (int) ( $post->ID ?? 0 ), 'push_post', true );
+	if ( isset( $meta['push_post'] ) && $stored === (bool) $meta['push_post'] && ! current_user_can( 'edit_others_posts' ) ) {
+		unset( $meta['push_post'] );
+		$request->set_param( 'meta', $meta );
+	}
+
+	return $post;
 }
 
 /**
