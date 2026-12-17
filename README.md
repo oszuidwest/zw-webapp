@@ -6,7 +6,7 @@ The ZuidWest Webapp plugin seamlessly integrates the [Progressier PWA](https://p
 
 - **Manifest Integration**: Incorporates a link to the manifest within the theme, configurable via user-defined settings.
 - **Options Page**: Provides a dedicated page in the WordPress admin dashboard for managing the plugin's settings.
-- **Push Notifications**: Enables sending of push notifications whenever a post is published or updated. A push is due about a minute after it is queued and is sent by the first cron run after that, if the post is still published and the notification filter still allows it.
+- **Push Notifications**: Enables sending of push notifications whenever a post is published or updated. A push is due about a minute after it is queued and is sent by the first cron run after that, if the post is still published, its Pushbericht switch is still on and the notification filter still allows it.
 - **Push Analytics**: Includes a dashboard widget that displays articles that have been pushed and the amount of push notifications sent in the last 7 days.
 
 ## Installation
